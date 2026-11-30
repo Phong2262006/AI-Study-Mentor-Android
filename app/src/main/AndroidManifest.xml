@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://android.com">
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:allowBackup="true"
@@ -25,6 +25,9 @@
             android:exported="false" />
         <activity
             android:name=".auth.RegisterActivity"
+            android:exported="false" />
+        <activity
+            android:name=".onboarding.OnboardingActivity"
             android:exported="false" />
     </application>
 
