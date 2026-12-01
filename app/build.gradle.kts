@@ -61,4 +61,9 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
+    implementation(libs.fragment)
+    implementation(libs.recyclerview)
+    implementation(libs.room.runtime)
+    ksp(libs.room.compiler)
+
 }
