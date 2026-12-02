@@ -1,4 +1,3 @@
-
 package com.aistudy.aistudy.ask
 
 import android.util.Log
@@ -13,122 +12,87 @@ import java.nio.charset.StandardCharsets
 object GeminiClient {
 
     private const val TAG = "GeminiClient"
-    private const val MODEL = "gemini-3.5-flash"
+    private const val MODEL = "gemini-2.5-flash"
 
     fun ask(apiKey: String, prompt: String): String {
+        return ask(apiKey, prompt, null, null)
+    }
 
-        Log.d(TAG, "Request started. Model=$MODEL")
-
-        val urlString =
-            "https://generativelanguage.googleapis.com/v1beta/models/$MODEL:generateContent"
-
+    fun ask(apiKey: String, prompt: String, imageBase64: String?, mimeType: String?): String {
+        val hasImage = !imageBase64.isNullOrEmpty()
+        Log.d(TAG, "request start model=$MODEL promptLength=${prompt.length} hasImage=$hasImage")
+        val urlString = "https://googleapis.com"
         val url = URL(urlString)
         val conn = url.openConnection() as HttpURLConnection
+        conn.requestMethod = "POST"
+        conn.setRequestProperty("Content-Type", "application/json")
+        conn.doOutput = true
+        conn.connectTimeout = 30000
+        conn.readTimeout = 90000
 
-        try {
-            conn.requestMethod = "POST"
+        val parts = JSONArray()
+        val textPart = JSONObject()
+        textPart.put("text", prompt)
+        parts.put(textPart)
 
-            conn.setRequestProperty(
-                "Content-Type",
-                "application/json"
-            )
-
-            conn.setRequestProperty(
-                "x-goog-api-key",
-                apiKey
-            )
-
-            conn.doOutput = true
-            conn.connectTimeout = 30000
-            conn.readTimeout = 60000
-
-            // Create request body
-            val part = JSONObject()
-            part.put("text", prompt)
-
-            val content = JSONObject()
-            content.put(
-                "parts",
-                JSONArray().put(part)
-            )
-
-            val body = JSONObject()
-            body.put(
-                "contents",
-                JSONArray().put(content)
-            )
-
-            val bytes = body.toString()
-                .toByteArray(StandardCharsets.UTF_8)
-
-            Log.d(TAG, "Sending request. Bytes=${bytes.size}")
-
-            conn.outputStream.use { os ->
-                os.write(bytes)
-            }
-
-            // Read response
-            val code = conn.responseCode
-
-            Log.d(TAG, "HTTP response code=$code")
-
-            val responseStream = if (code in 200..299) {
-                conn.inputStream
-            } else {
-                conn.errorStream
-                    ?: throw Exception("HTTP $code: No error response")
-            }
-
-            val reader = BufferedReader(
-                InputStreamReader(
-                    responseStream,
-                    StandardCharsets.UTF_8
-                )
-            )
-
-            val responseBody = reader.use {
-                it.readText()
-            }
-
-            if (code !in 200..299) {
-                Log.e(TAG, "API error: $responseBody")
-                throw Exception("HTTP $code: $responseBody")
-            }
-
-            Log.d(TAG, "Response received successfully")
-
-            // Parse Gemini response
-            val json = JSONObject(responseBody)
-
-            val candidates = json.optJSONArray("candidates")
-                ?: throw Exception(
-                    "Gemini returned no candidates: $responseBody"
-                )
-
-            if (candidates.length() == 0) {
-                throw Exception("Gemini returned an empty response")
-            }
-
-            val responseText = candidates
-                .getJSONObject(0)
-                .getJSONObject("content")
-                .getJSONArray("parts")
-                .getJSONObject(0)
-                .optString("text", "")
-
-            if (responseText.isBlank()) {
-                throw Exception("Gemini response text is empty")
-            }
-
-            Log.d(
-                TAG,
-                "AI response length=${responseText.length}"
-            )
-
-            return responseText
-
-        } finally {
-            conn.disconnect()
+        if (hasImage) {
+            val inlineData = JSONObject()
+            inlineData.put("mime_type", if (mimeType.isNullOrEmpty()) "image/jpeg" else mimeType)
+            inlineData.put("data", imageBase64)
+            val imagePart = JSONObject()
+            imagePart.put("inline_data", inlineData)
+            parts.put(imagePart)
         }
+
+        val content = JSONObject()
+        content.put("parts", parts)
+
+        val body = JSONObject()
+        body.put("contents", JSONArray().put(content))
+
+        val bytes = body.toString().toByteArray(StandardCharsets.UTF_8)
+        Log.d(TAG, "request body bytes=${bytes.size}")
+        conn.outputStream.use { os ->
+            os.write(bytes)
+        }
+
+        val code = conn.responseCode
+        Log.d(TAG, "response httpCode=$code")
+        val reader = if (code in 200..299) {
+            BufferedReader(InputStreamReader(conn.inputStream, StandardCharsets.UTF_8))
+        } else {
+            BufferedReader(InputStreamReader(conn.errorStream, StandardCharsets.UTF_8))
+        }
+
+        val sb = StringBuilder()
+        var line = reader.readLine()
+        while (line != null) {
+            sb.append(line)
+            line = reader.readLine()
+        }
+        reader.close()
+
+        val responseBody = sb.toString()
+        if (code < 200 || code >= 300) {
+            Log.e(TAG, "request failed httpCode=$code body=${truncate(responseBody, 500)}")
+            throw Exception("HTTP $code: $responseBody")
+        }
+
+        Log.d(TAG, "response body length=${responseBody.length}")
+        val json = JSONObject(responseBody)
+        val text = json.getJSONArray("candidates")
+            .getJSONObject(0)
+            .getJSONObject("content")
+            .getJSONArray("parts")
+            .getJSONObject(0)
+            .getString("text")
+        Log.d(TAG, "parsed text length=${text.length} preview=${truncate(text, 200)}")
+        return text
+    }
+
+    private fun truncate(s: String?, max: Int): String {
+        if (s == null) return "null"
+        if (s.length <= max) return s
+        return s.substring(0, max) + "..."
     }
 }

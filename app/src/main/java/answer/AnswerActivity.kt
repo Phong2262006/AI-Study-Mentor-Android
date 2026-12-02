@@ -1,10 +1,13 @@
 
 package com.aistudy.aistudy.answer
 
+import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -24,6 +27,7 @@ import com.aistudy.aistudy.database.QuestionAnswerDao
 import com.google.android.material.button.MaterialButton
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.util.Calendar
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -42,15 +46,16 @@ class AnswerActivity : AppCompatActivity() {
         private const val KEY_FOLLOWUPS = "followUps"
 
         private fun isSameDay(a: Long, b: Long): Boolean {
-            val ca = Calendar.getInstance()
-            ca.timeInMillis = a
+            val ca = Calendar.getInstance().apply {
+                timeInMillis = a
+            }
 
-            val cb = Calendar.getInstance()
-            cb.timeInMillis = b
+            val cb = Calendar.getInstance().apply {
+                timeInMillis = b
+            }
 
             return ca.get(Calendar.YEAR) == cb.get(Calendar.YEAR) &&
-                    ca.get(Calendar.DAY_OF_YEAR) ==
-                    cb.get(Calendar.DAY_OF_YEAR)
+                    ca.get(Calendar.DAY_OF_YEAR) == cb.get(Calendar.DAY_OF_YEAR)
         }
     }
 
@@ -59,8 +64,6 @@ class AnswerActivity : AppCompatActivity() {
 
     private var qa: QuestionAnswer? = null
     private var executor: ExecutorService? = null
-
-    private lateinit var tvDifficulty: TextView
 
     private lateinit var btnSimplify: TextView
     private lateinit var btnAlternative: TextView
@@ -114,14 +117,10 @@ class AnswerActivity : AppCompatActivity() {
 
         val db = AppDatabase.getInstance(this)
 
-        val dao = db.questionAnswerDao()
-
-        qaDao = dao
+        qaDao = db.questionAnswerDao()
         profileDao = db.profileDao()
 
-        val item = dao.getById(qaId)
-
-        qa = item
+        val item = qaDao?.getById(qaId)
 
         if (item == null) {
             Toast.makeText(
@@ -134,82 +133,89 @@ class AnswerActivity : AppCompatActivity() {
             return
         }
 
+        qa = item
         executor = Executors.newSingleThreadExecutor()
 
-        // Find views
+        initializeViews()
+        setupListeners()
+
+        refreshReviewButton()
+        maybeAutoReview()
+    }
+
+    // --------------------------------------------------
+    // INITIALIZATION
+    // --------------------------------------------------
+
+    private fun initializeViews() {
 
         val btnBack = findViewById<ImageButton>(R.id.btn_back)
 
         val tvSubject = findViewById<TextView>(R.id.tv_subject)
-
         val tvQuestion = findViewById<TextView>(R.id.tv_question)
+        val tvDifficulty = findViewById<TextView>(R.id.tv_difficulty)
+        val tvFinalAnswer = findViewById<TextView>(R.id.tv_final_answer)
 
         val layoutSteps = findViewById<LinearLayout>(R.id.layout_steps)
 
-        val tvFinalAnswer =
-            findViewById<TextView>(R.id.tv_final_answer)
+        val layoutAnswerImage =
+            findViewById<LinearLayout>(R.id.layout_answer_image)
 
-        tvDifficulty = findViewById(R.id.tv_difficulty)
+        val imgAnswer =
+            findViewById<ImageView>(R.id.img_answer)
 
         btnSimplify = findViewById(R.id.btn_simplify)
-
         btnAlternative = findViewById(R.id.btn_alternative)
-
         btnConcepts = findViewById(R.id.btn_concepts)
-
         btnMistakes = findViewById(R.id.btn_mistakes)
-
         btnFollowups = findViewById(R.id.btn_followups)
 
         tvExtras = findViewById(R.id.tv_extras)
-
         progressExtras = findViewById(R.id.progress_extras)
 
         btnMarkReviewed = findViewById(R.id.btn_mark_reviewed)
 
-        // Display question information
+        tvExtras.visibility = View.GONE
+        progressExtras.visibility = View.GONE
 
         btnBack.setOnClickListener {
             finish()
         }
 
+        val item = qa ?: return
+
         tvSubject.text = subjectLabel(item.subject)
-
         tvQuestion.text = item.question
-
+        tvDifficulty.text = difficultyLabel(item.difficulty)
         tvFinalAnswer.text = item.finalAnswer
 
-        tvDifficulty.text = difficultyLabel(item.difficulty)
+        // Display question image.
+        val imagePath = item.imagePath
 
-        // Display solution steps
+        if (!imagePath.isNullOrEmpty()) {
+            val imageFile = File(imagePath)
 
-        try {
-            val steps = JSONArray(item.steps)
-
-            for (i in 0 until steps.length()) {
-                val step = steps.getJSONObject(i)
-
-                addStepView(
-                    layoutSteps,
-                    i + 1,
-                    step
+            if (imageFile.exists()) {
+                val bitmap = BitmapFactory.decodeFile(
+                    imageFile.absolutePath
                 )
+
+                if (bitmap != null) {
+                    imgAnswer.setImageBitmap(bitmap)
+                    layoutAnswerImage.visibility = View.VISIBLE
+                }
             }
-
-        } catch (e: Exception) {
-
-            val error = TextView(this)
-
-            error.text = item.steps
-
-            error.setTextColor(
-                getColor(R.color.auth_foreground)
-            )
-
-            layoutSteps.addView(error)
         }
 
-        // AI extra actions
+        // Display solution steps.
+        displaySteps(layoutSteps, item.steps.orEmpty())
+    }
+
+    // --------------------------------------------------
+    // EVENT LISTENERS
+    // --------------------------------------------------
+
+    private fun setupListeners() {
 
         btnSimplify.setOnClickListener {
             onExtraAction(KEY_SIMPLIFY)
@@ -231,22 +237,217 @@ class AnswerActivity : AppCompatActivity() {
             onExtraAction(KEY_FOLLOWUPS)
         }
 
-        // Review question
-
         btnMarkReviewed.setOnClickListener {
             markReviewed()
         }
-
-        refreshReviewButton()
-
-        maybeAutoReview()
     }
 
-    // Automatically review question when opening answer
+    // --------------------------------------------------
+    // SOLUTION STEPS
+    // --------------------------------------------------
+
+    private fun displaySteps(
+        layoutSteps: LinearLayout,
+        stepsJson: String
+    ) {
+
+        layoutSteps.removeAllViews()
+
+        try {
+            val steps = JSONArray(stepsJson)
+
+            for (i in 0 until steps.length()) {
+
+                val step = steps.optJSONObject(i) ?: continue
+
+                addStepView(
+                    layoutSteps,
+                    i + 1,
+                    step
+                )
+            }
+
+        } catch (_: Exception) {
+
+            val error = TextView(this)
+
+            error.text = stepsJson
+            error.setTextColor(
+                ContextCompat.getColor(
+                    this,
+                    R.color.auth_foreground
+                )
+            )
+
+            layoutSteps.addView(error)
+        }
+    }
+
+    private fun addStepView(
+        parent: LinearLayout,
+        number: Int,
+        step: JSONObject
+    ) {
+
+        val density = resources.displayMetrics.density
+
+        fun dp(value: Int): Int {
+            return (value * density).toInt()
+        }
+
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.TOP
+        }
+
+        // Step number.
+        val stepNumber = TextView(this).apply {
+            text = number.toString()
+            gravity = Gravity.CENTER
+
+            setTextColor(
+                ContextCompat.getColor(
+                    this@AnswerActivity,
+                    R.color.auth_primary_foreground
+                )
+            )
+
+            setBackgroundColor(
+                ContextCompat.getColor(
+                    this@AnswerActivity,
+                    R.color.auth_brand
+                )
+            )
+        }
+
+        val numberParams = LinearLayout.LayoutParams(
+            dp(24),
+            dp(24)
+        )
+
+        numberParams.setMargins(
+            0,
+            0,
+            dp(12),
+            0
+        )
+
+        stepNumber.layoutParams = numberParams
+
+        // Step content.
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+
+        val contentParams = LinearLayout.LayoutParams(
+            0,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            1f
+        )
+
+        contentParams.bottomMargin = dp(16)
+        content.layoutParams = contentParams
+
+        // Step title.
+        val title = step.optString("title", "")
+
+        if (title.isNotBlank()) {
+
+            val tvTitle = TextView(this).apply {
+                text = title
+
+                setTextColor(
+                    ContextCompat.getColor(
+                        this@AnswerActivity,
+                        R.color.auth_foreground
+                    )
+                )
+
+                textSize = 14f
+                setTypeface(null, Typeface.BOLD)
+            }
+
+            content.addView(tvTitle)
+        }
+
+        // Step body.
+        val body = step.optString("body", "")
+
+        if (body.isNotBlank()) {
+
+            val tvBody = TextView(this).apply {
+                text = body
+
+                setTextColor(
+                    ContextCompat.getColor(
+                        this@AnswerActivity,
+                        R.color.auth_foreground
+                    )
+                )
+
+                textSize = 14f
+            }
+
+            content.addView(tvBody)
+        }
+
+        // Mathematical expression or code.
+        val expr = step.optString("expr", "")
+
+        if (expr.isNotBlank()) {
+
+            val tvExpr = TextView(this).apply {
+                text = expr
+
+                setTextColor(
+                    ContextCompat.getColor(
+                        this@AnswerActivity,
+                        R.color.auth_foreground
+                    )
+                )
+
+                textSize = 14f
+                typeface = Typeface.MONOSPACE
+
+                setPadding(
+                    dp(12),
+                    dp(8),
+                    dp(12),
+                    dp(8)
+                )
+
+                setBackgroundColor(
+                    ContextCompat.getColor(
+                        this@AnswerActivity,
+                        R.color.auth_surface
+                    )
+                )
+            }
+
+            val exprParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+
+            exprParams.topMargin = dp(8)
+            tvExpr.layoutParams = exprParams
+
+            content.addView(tvExpr)
+        }
+
+        row.addView(stepNumber)
+        row.addView(content)
+
+        parent.addView(row)
+    }
+
+    // --------------------------------------------------
+    // REVIEW AND XP
+    // --------------------------------------------------
 
     private fun maybeAutoReview() {
-        val item = qa ?: return
 
+        val item = qa ?: return
         val now = System.currentTimeMillis()
 
         if (
@@ -259,13 +460,12 @@ class AnswerActivity : AppCompatActivity() {
         markReviewed()
     }
 
-    // Mark question as reviewed and add XP
-
     private fun markReviewed() {
-        val item = qa ?: return
 
+        val item = qa ?: return
         val now = System.currentTimeMillis()
 
+        // Prevent multiple rewards on the same day.
         if (
             item.reviewedAt != 0L &&
             isSameDay(item.reviewedAt, now)
@@ -274,40 +474,34 @@ class AnswerActivity : AppCompatActivity() {
             return
         }
 
-        val firstReview =
-            item.reviewedAt == 0L ||
-                    !isSameDay(item.reviewedAt, now)
-
         item.reviewedAt = now
 
-        qaDao?.updateReviewedAt(item.id, now)
+        qaDao?.updateReviewedAt(
+            item.id,
+            now
+        )
 
-        if (firstReview) {
+        val profile = profileDao.getByUserId(item.userId)
 
-            val profile = profileDao.getByUserId(item.userId)
+        if (profile != null) {
 
-            if (profile != null) {
+            profile.xp += XP_REVIEW
 
-                profile.xp += XP_REVIEW
+            profileDao.update(profile)
 
-                profileDao.update(profile)
-
-                Toast.makeText(
-                    this,
-                    R.string.answer_review_xp_toast,
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
+            Toast.makeText(
+                this,
+                R.string.answer_review_xp_toast,
+                Toast.LENGTH_SHORT
+            ).show()
         }
 
         refreshReviewButton()
     }
 
-    // Update review button
-
     private fun refreshReviewButton() {
-        val item = qa ?: return
 
+        val item = qa ?: return
         val now = System.currentTimeMillis()
 
         val doneToday =
@@ -325,7 +519,9 @@ class AnswerActivity : AppCompatActivity() {
         )
     }
 
-    // Handle AI extra actions
+    // --------------------------------------------------
+    // AI EXTRA ACTIONS
+    // --------------------------------------------------
 
     private fun onExtraAction(key: String) {
 
@@ -334,27 +530,26 @@ class AnswerActivity : AppCompatActivity() {
         }
 
         activeExtraKey = key
-
         styleExtraButtons()
 
+        // Try to load saved AI content first.
         val cached = readExtraField(key)
 
-        if (!cached.isNullOrEmpty()) {
+        if (!cached.isNullOrBlank()) {
             tvExtras.text = cached
+            tvExtras.visibility = View.VISIBLE
             return
         }
 
         loadExtras(key)
     }
 
-    // Request additional explanations from Gemini
-
     private fun loadExtras(focusKey: String) {
 
-        if (
-            BuildConfig.GEMINI_API_KEY.isBlank() ||
-            BuildConfig.GEMINI_API_KEY == "YOUR_KEY_HERE"
-        ) {
+        val apiKey = BuildConfig.GEMINI_API_KEY
+
+        if (apiKey.isBlank()) {
+
             Toast.makeText(
                 this,
                 R.string.ask_no_api_key,
@@ -365,68 +560,74 @@ class AnswerActivity : AppCompatActivity() {
         }
 
         val item = qa ?: return
-
-        val currentExecutor = executor ?: return
+        val backgroundExecutor = executor ?: return
 
         extrasLoading = true
 
-        progressExtras.visibility = android.view.View.VISIBLE
+        progressExtras.visibility = View.VISIBLE
+        tvExtras.visibility = View.VISIBLE
 
-        tvExtras.setText(R.string.answer_extras_loading)
+        tvExtras.setText(
+            R.string.answer_extras_loading
+        )
 
         val prompt = buildExtrasPrompt(item)
 
-        currentExecutor.execute {
+        backgroundExecutor.execute {
 
             try {
 
                 val raw = GeminiClient.ask(
-                    BuildConfig.GEMINI_API_KEY,
+                    apiKey,
                     prompt
                 )
 
                 val jsonText = extractJson(raw)
-
                 val extras = JSONObject(jsonText)
-
                 val payload = extras.toString()
 
                 item.extrasJson = payload
 
-                qaDao?.updateExtras(item.id, payload)
+                qaDao?.updateExtras(
+                    item.id,
+                    payload
+                )
 
                 runOnUiThread {
 
+                    if (isFinishing || isDestroyed) {
+                        return@runOnUiThread
+                    }
+
                     extrasLoading = false
+                    progressExtras.visibility = View.GONE
 
-                    progressExtras.visibility =
-                        android.view.View.GONE
-
-                    val text = formatExtra(
+                    val result = formatExtra(
                         extras,
                         focusKey
                     )
 
-                    if (text.isNullOrEmpty()) {
+                    if (result.isNullOrBlank()) {
 
                         tvExtras.setText(
                             R.string.answer_extras_error
                         )
 
                     } else {
-
-                        tvExtras.text = text
+                        tvExtras.text = result
                     }
                 }
 
-            } catch (e: Exception) {
+            } catch (_: Exception) {
 
                 runOnUiThread {
 
-                    extrasLoading = false
+                    if (isFinishing || isDestroyed) {
+                        return@runOnUiThread
+                    }
 
-                    progressExtras.visibility =
-                        android.view.View.GONE
+                    extrasLoading = false
+                    progressExtras.visibility = View.GONE
 
                     tvExtras.setText(
                         R.string.answer_extras_error
@@ -442,30 +643,31 @@ class AnswerActivity : AppCompatActivity() {
         }
     }
 
-    // Read cached AI explanation
+    // --------------------------------------------------
+    // READ CACHED AI CONTENT
+    // --------------------------------------------------
 
     private fun readExtraField(key: String): String? {
 
         val extrasJson = qa?.extrasJson
 
-        if (extrasJson.isNullOrEmpty()) {
+        if (extrasJson.isNullOrBlank()) {
             return null
         }
 
         return try {
 
+            val extras = JSONObject(extrasJson)
+
             formatExtra(
-                JSONObject(extrasJson),
+                extras,
                 key
             )
 
-        } catch (e: Exception) {
-
+        } catch (_: Exception) {
             null
         }
     }
-
-    // Format AI response
 
     private fun formatExtra(
         extras: JSONObject,
@@ -485,46 +687,50 @@ class AnswerActivity : AppCompatActivity() {
 
             if (value is JSONArray) {
 
-                val sb = StringBuilder()
+                val result = StringBuilder()
 
                 for (i in 0 until value.length()) {
 
                     if (i > 0) {
-                        sb.append("\n\n")
+                        result.append("\n\n")
                     }
 
-                    sb.append("• ")
+                    result.append("• ")
                         .append(value.optString(i))
                 }
 
-                return sb.toString()
+                return result.toString()
             }
 
             value.toString()
 
-        } catch (e: Exception) {
-
+        } catch (_: Exception) {
             null
         }
     }
 
-    // Build Gemini prompt
+    // --------------------------------------------------
+    // GEMINI PROMPT
+    // --------------------------------------------------
 
     private fun buildExtrasPrompt(
         item: QuestionAnswer
     ): String {
 
         return """
-            You are AI Study Mentor.
+            You are an AI Study Mentor.
 
-            Given this solved question, return ONLY valid JSON.
+            Analyze the solved question below and provide additional
+            learning support.
+
+            Return ONLY valid JSON.
             Do not include Markdown or code fences.
 
-            Use this exact JSON structure:
+            Use exactly this JSON structure:
 
             {
-              "simplify": "Simpler explanation in English",
-              "alternative": "Another way to solve in English",
+              "simplify": "A simpler explanation in English",
+              "alternative": "Another way to solve the question in English",
               "concepts": [
                 "Key concept 1",
                 "Key concept 2"
@@ -539,19 +745,31 @@ class AnswerActivity : AppCompatActivity() {
               ]
             }
 
-            Subject: ${item.subject}
+            Requirements:
+            - All values must be relevant to the original question.
+            - Do not change the original final answer.
+            - Keep explanations clear and educational.
+            - Return all five fields.
+            - Use strings for simplify and alternative.
+            - Use arrays of strings for concepts, mistakes and followUps.
 
+            Subject: ${item.subject}
             Difficulty: ${item.difficulty ?: "medium"}
 
-            Question: ${item.question}
+            Question:
+            ${item.question}
 
-            Final answer: ${item.finalAnswer}
+            Final answer:
+            ${item.finalAnswer}
 
-            Steps JSON: ${item.steps}
+            Steps JSON:
+            ${item.steps}
         """.trimIndent()
     }
 
-    // Style selected AI action buttons
+    // --------------------------------------------------
+    // AI ACTION BUTTON STYLES
+    // --------------------------------------------------
 
     private fun styleExtraButtons() {
 
@@ -614,187 +832,21 @@ class AnswerActivity : AppCompatActivity() {
         }
     }
 
-    // Create solution step view
-
-    private fun addStepView(
-        parent: LinearLayout,
-        number: Int,
-        step: JSONObject
-    ) {
-
-        val density = resources.displayMetrics.density
-
-        val stepNumber = TextView(this)
-
-        stepNumber.text = number.toString()
-
-        stepNumber.gravity = Gravity.CENTER
-
-        stepNumber.setTextColor(
-            getColor(R.color.auth_primary_foreground)
-        )
-
-        stepNumber.setBackgroundColor(
-            getColor(R.color.auth_brand)
-        )
-
-        val size = (24 * density).toInt()
-
-        val numberParams = LinearLayout.LayoutParams(
-            size,
-            size
-        )
-
-        numberParams.setMargins(
-            0,
-            0,
-            (12 * density).toInt(),
-            0
-        )
-
-        stepNumber.layoutParams = numberParams
-
-        // Step content
-
-        val content = LinearLayout(this)
-
-        content.orientation = LinearLayout.VERTICAL
-
-        val contentParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        )
-
-        contentParams.bottomMargin =
-            (16 * density).toInt()
-
-        content.layoutParams = contentParams
-
-        // Step title
-
-        val title = step.optString("title", "")
-
-        if (title.isNotEmpty()) {
-
-            val tvTitle = TextView(this)
-
-            tvTitle.text = title
-
-            tvTitle.setTextColor(
-                getColor(R.color.auth_foreground)
-            )
-
-            tvTitle.textSize = 14f
-
-            tvTitle.setTypeface(
-                null,
-                Typeface.BOLD
-            )
-
-            content.addView(tvTitle)
-        }
-
-        // Step body
-
-        val body = step.optString("body", "")
-
-        val tvBody = TextView(this)
-
-        tvBody.text = body
-
-        tvBody.setTextColor(
-            getColor(R.color.auth_foreground)
-        )
-
-        tvBody.textSize = 14f
-
-        content.addView(tvBody)
-
-        // Mathematical expression
-
-        val expr = step.optString("expr", "")
-
-        if (expr.isNotEmpty()) {
-
-            val tvExpr = TextView(this)
-
-            tvExpr.text = expr
-
-            tvExpr.setTextColor(
-                getColor(R.color.auth_foreground)
-            )
-
-            tvExpr.textSize = 14f
-
-            tvExpr.setTypeface(
-                Typeface.MONOSPACE,
-                Typeface.NORMAL
-            )
-
-            tvExpr.setPadding(
-                12,
-                8,
-                12,
-                8
-            )
-
-            tvExpr.setBackgroundColor(
-                getColor(R.color.auth_surface)
-            )
-
-            val exprParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-
-            exprParams.topMargin =
-                (8 * density).toInt()
-
-            tvExpr.layoutParams = exprParams
-
-            content.addView(tvExpr)
-        }
-
-        // Combine step number and content
-
-        val row = LinearLayout(this)
-
-        row.orientation = LinearLayout.HORIZONTAL
-
-        row.addView(stepNumber)
-
-        row.addView(content)
-
-        parent.addView(row)
-    }
-
-    // Convert subject code to display name
+    // --------------------------------------------------
+    // SUBJECT AND DIFFICULTY LABELS
+    // --------------------------------------------------
 
     private fun subjectLabel(subject: String?): String {
 
         return when (subject) {
-
-            "math" ->
-                getString(R.string.subject_math)
-
-            "science" ->
-                getString(R.string.subject_science)
-
-            "code" ->
-                getString(R.string.subject_code)
-
-            "history" ->
-                getString(R.string.subject_history)
-
-            "language" ->
-                getString(R.string.subject_language)
-
-            else ->
-                getString(R.string.subject_other)
+            "math" -> getString(R.string.subject_math)
+            "science" -> getString(R.string.subject_science)
+            "code" -> getString(R.string.subject_code)
+            "history" -> getString(R.string.subject_history)
+            "language" -> getString(R.string.subject_language)
+            else -> getString(R.string.subject_other)
         }
     }
-
-    // Convert difficulty to display name
 
     private fun difficultyLabel(
         difficulty: String?
@@ -802,25 +854,29 @@ class AnswerActivity : AppCompatActivity() {
 
         return when (difficulty) {
 
-            "easy" ->
-                getString(R.string.answer_difficulty_easy)
+            "easy" -> getString(
+                R.string.answer_difficulty_easy
+            )
 
-            "hard" ->
-                getString(R.string.answer_difficulty_hard)
+            "hard" -> getString(
+                R.string.answer_difficulty_hard
+            )
 
-            else ->
-                getString(R.string.answer_difficulty_medium)
+            else -> getString(
+                R.string.answer_difficulty_medium
+            )
         }
     }
 
-    // Extract JSON from Gemini response
+    // --------------------------------------------------
+    // JSON EXTRACTION
+    // --------------------------------------------------
 
     private fun extractJson(raw: String): String {
 
         val text = raw.trim()
 
         val start = text.indexOf('{')
-
         val end = text.lastIndexOf('}')
 
         if (start >= 0 && end > start) {
@@ -832,13 +888,18 @@ class AnswerActivity : AppCompatActivity() {
         }
 
         throw IllegalArgumentException(
-            "Gemini response does not contain valid JSON"
+            "Gemini response does not contain valid JSON."
         )
     }
 
+    // --------------------------------------------------
+    // ACTIVITY LIFECYCLE
+    // --------------------------------------------------
+
     override fun onDestroy() {
 
-        executor?.shutdown()
+        executor?.shutdownNow()
+        executor = null
 
         super.onDestroy()
     }
