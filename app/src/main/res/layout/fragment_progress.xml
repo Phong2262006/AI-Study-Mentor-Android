@@ -14,20 +14,58 @@
         android:paddingTop="28dp"
         android:paddingBottom="24dp">
 
-        <!-- Title -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/progress_title"
-            android:textColor="@color/auth_foreground"
-            android:textSize="24sp"
-            android:textStyle="bold" />
-
-        <!-- XP Card -->
+        <!-- HEADER -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:gravity="top"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/progress_title"
+                    android:textColor="@color/auth_foreground"
+                    android:textSize="24sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_user_email"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/auth_muted_foreground"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btn_logout"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:background="@drawable/bg_logout_pill"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp"
+                android:text="@string/progress_logout"
+                android:textColor="@color/auth_muted_foreground"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <!-- XP CARD -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
             android:background="@drawable/bg_progress_xp_card"
             android:orientation="vertical"
             android:padding="20dp">
@@ -64,6 +102,7 @@
                     android:textColor="@color/auth_brand"
                     android:textSize="13sp"
                     android:textStyle="bold" />
+
             </LinearLayout>
 
             <ProgressBar
@@ -96,16 +135,19 @@
                     android:text="@string/progress_next_level"
                     android:textColor="#B3FFFFFF"
                     android:textSize="11sp" />
+
             </LinearLayout>
+
         </LinearLayout>
 
-        <!-- Statistics -->
+        <!-- STATISTICS -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:orientation="horizontal">
 
+            <!-- STREAK -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -129,8 +171,10 @@
                     android:text="@string/progress_stat_streak"
                     android:textColor="@color/auth_muted_foreground"
                     android:textSize="11sp" />
+
             </LinearLayout>
 
+            <!-- QUESTIONS -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -155,8 +199,10 @@
                     android:text="@string/progress_stat_questions"
                     android:textColor="@color/auth_muted_foreground"
                     android:textSize="11sp" />
+
             </LinearLayout>
 
+            <!-- STARS -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -181,10 +227,12 @@
                     android:text="@string/progress_stat_stars"
                     android:textColor="@color/auth_muted_foreground"
                     android:textSize="11sp" />
+
             </LinearLayout>
+
         </LinearLayout>
 
-        <!-- Subject Breakdown -->
+        <!-- SUBJECT PROGRESS CARD -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -202,6 +250,7 @@
                 android:textSize="11sp"
                 android:textStyle="bold" />
 
+            <!-- SUBJECT LIST -->
             <LinearLayout
                 android:id="@+id/layout_subjects"
                 android:layout_width="match_parent"
@@ -209,14 +258,14 @@
                 android:layout_marginTop="12dp"
                 android:orientation="vertical">
 
-                <!-- Math -->
+                <!-- MATH -->
                 <LinearLayout
                     android:id="@+id/row_math"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
-                    android:orientation="vertical"
-                    android:visibility="gone">
+                    android:layout_marginBottom="16dp"
+                    android:gravity="center_vertical"
+                    android:orientation="vertical">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -227,9 +276,9 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="@string/subject_math"
+                            android:text="Mathematics"
                             android:textColor="@color/auth_foreground"
-                            android:textSize="12sp"
+                            android:textSize="13sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -238,6 +287,7 @@
                             android:layout_height="wrap_content"
                             android:textColor="@color/auth_muted_foreground"
                             android:textSize="12sp" />
+
                     </LinearLayout>
 
                     <ProgressBar
@@ -245,19 +295,18 @@
                         style="?android:attr/progressBarStyleHorizontal"
                         android:layout_width="match_parent"
                         android:layout_height="6dp"
-                        android:layout_marginTop="6dp"
-                        android:max="100"
-                        android:progressDrawable="@drawable/bg_progress_subject_bar" />
+                        android:layout_marginTop="8dp"
+                        android:max="100" />
+
                 </LinearLayout>
 
-                <!-- Science -->
+                <!-- SCIENCE -->
                 <LinearLayout
                     android:id="@+id/row_science"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
-                    android:orientation="vertical"
-                    android:visibility="gone">
+                    android:layout_marginBottom="16dp"
+                    android:orientation="vertical">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -268,9 +317,9 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="@string/subject_science"
+                            android:text="Science"
                             android:textColor="@color/auth_foreground"
-                            android:textSize="12sp"
+                            android:textSize="13sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -279,6 +328,7 @@
                             android:layout_height="wrap_content"
                             android:textColor="@color/auth_muted_foreground"
                             android:textSize="12sp" />
+
                     </LinearLayout>
 
                     <ProgressBar
@@ -286,19 +336,18 @@
                         style="?android:attr/progressBarStyleHorizontal"
                         android:layout_width="match_parent"
                         android:layout_height="6dp"
-                        android:layout_marginTop="6dp"
-                        android:max="100"
-                        android:progressDrawable="@drawable/bg_progress_subject_bar" />
+                        android:layout_marginTop="8dp"
+                        android:max="100" />
+
                 </LinearLayout>
 
-                <!-- Code -->
+                <!-- CODE -->
                 <LinearLayout
                     android:id="@+id/row_code"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
-                    android:orientation="vertical"
-                    android:visibility="gone">
+                    android:layout_marginBottom="16dp"
+                    android:orientation="vertical">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -309,9 +358,9 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="@string/subject_code"
+                            android:text="Programming"
                             android:textColor="@color/auth_foreground"
-                            android:textSize="12sp"
+                            android:textSize="13sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -320,6 +369,7 @@
                             android:layout_height="wrap_content"
                             android:textColor="@color/auth_muted_foreground"
                             android:textSize="12sp" />
+
                     </LinearLayout>
 
                     <ProgressBar
@@ -327,18 +377,17 @@
                         style="?android:attr/progressBarStyleHorizontal"
                         android:layout_width="match_parent"
                         android:layout_height="6dp"
-                        android:layout_marginTop="6dp"
-                        android:max="100"
-                        android:progressDrawable="@drawable/bg_progress_subject_bar" />
+                        android:layout_marginTop="8dp"
+                        android:max="100" />
+
                 </LinearLayout>
 
-                <!-- History -->
+                <!-- HISTORY -->
                 <LinearLayout
                     android:id="@+id/row_history"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:visibility="gone">
+                    android:orientation="vertical">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -349,9 +398,9 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="@string/subject_history"
+                            android:text="History"
                             android:textColor="@color/auth_foreground"
-                            android:textSize="12sp"
+                            android:textSize="13sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -360,6 +409,7 @@
                             android:layout_height="wrap_content"
                             android:textColor="@color/auth_muted_foreground"
                             android:textSize="12sp" />
+
                     </LinearLayout>
 
                     <ProgressBar
@@ -367,54 +417,57 @@
                         style="?android:attr/progressBarStyleHorizontal"
                         android:layout_width="match_parent"
                         android:layout_height="6dp"
-                        android:layout_marginTop="6dp"
-                        android:max="100"
-                        android:progressDrawable="@drawable/bg_progress_subject_bar" />
+                        android:layout_marginTop="8dp"
+                        android:max="100" />
+
                 </LinearLayout>
 
-                <!-- Empty message -->
-                <TextView
-                    android:id="@+id/tv_subjects_empty"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:padding="16dp"
-                    android:text="@string/progress_subjects_empty"
-                    android:textColor="@color/auth_muted_foreground"
-                    android:textSize="12sp"
-                    android:visibility="visible" />
             </LinearLayout>
+
+            <!-- EMPTY MESSAGE -->
+            <TextView
+                android:id="@+id/tv_subjects_empty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:padding="16dp"
+                android:text="No subject activity yet"
+                android:textColor="@color/auth_muted_foreground"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
         </LinearLayout>
 
-        <!-- Badges title -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:text="@string/progress_badges_title"
-            android:textColor="@color/auth_foreground"
-            android:textSize="18sp"
-            android:textStyle="bold" />
-
-        <!-- Badge row 1 -->
+        <!-- ACHIEVEMENTS CARD -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:orientation="horizontal">
+            android:layout_marginTop="24dp"
+            android:background="@drawable/bg_home_card"
+            android:orientation="vertical"
+            android:padding="20dp">
 
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ACHIEVEMENTS"
+                android:textColor="@color/auth_muted_foreground"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <!-- STARTER BADGE -->
             <LinearLayout
                 android:id="@+id/badge_starter"
-                android:layout_width="0dp"
-                android:layout_height="100dp"
-                android:layout_weight="1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
                 android:background="@drawable/bg_badge_locked"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:padding="12dp">
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="14dp">
 
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:layout_width="40dp"
                     android:layout_height="wrap_content"
                     android:text="★"
                     android:textColor="@color/auth_brand"
@@ -423,107 +476,96 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:gravity="center"
-                    android:text="@string/progress_badge_starter"
+                    android:text="First Question"
                     android:textColor="@color/auth_foreground"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:textStyle="bold" />
+
             </LinearLayout>
 
+            <!-- WEEK BADGE -->
             <LinearLayout
                 android:id="@+id/badge_week"
-                android:layout_width="0dp"
-                android:layout_height="100dp"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/bg_badge_locked"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:padding="12dp">
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="14dp">
 
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:layout_width="40dp"
                     android:layout_height="wrap_content"
                     android:text="🔥"
-                    android:textSize="24sp" />
+                    android:textSize="20sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:gravity="center"
-                    android:text="@string/progress_badge_week"
+                    android:text="7 Day Streak"
                     android:textColor="@color/auth_foreground"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:textStyle="bold" />
+
             </LinearLayout>
-        </LinearLayout>
 
-        <!-- Badge row 2 -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:orientation="horizontal">
-
+            <!-- MATH BADGE -->
             <LinearLayout
                 android:id="@+id/badge_math"
-                android:layout_width="0dp"
-                android:layout_height="100dp"
-                android:layout_weight="1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/bg_badge_locked"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:padding="12dp">
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="14dp">
+
+                <TextView
+                    android:layout_width="40dp"
+                    android:layout_height="wrap_content"
+                    android:text="📚"
+                    android:textSize="20sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="∑"
-                    android:textColor="@color/auth_brand"
-                    android:textSize="24sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:gravity="center"
-                    android:text="@string/progress_badge_math"
+                    android:text="Math Explorer"
                     android:textColor="@color/auth_foreground"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:textStyle="bold" />
+
             </LinearLayout>
 
+            <!-- SCHOLAR BADGE -->
             <LinearLayout
                 android:id="@+id/badge_scholar"
-                android:layout_width="0dp"
-                android:layout_height="100dp"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/bg_badge_locked"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:padding="12dp">
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="14dp">
 
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:layout_width="40dp"
                     android:layout_height="wrap_content"
                     android:text="🏆"
-                    android:textSize="24sp" />
+                    android:textSize="20sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:gravity="center"
-                    android:text="@string/progress_badge_scholar"
+                    android:text="Scholar - 1000 XP"
                     android:textColor="@color/auth_foreground"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:textStyle="bold" />
+
             </LinearLayout>
+
         </LinearLayout>
 
     </LinearLayout>
+
 </ScrollView>
