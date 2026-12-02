@@ -15,6 +15,7 @@
         android:paddingTop="28dp"
         android:paddingBottom="24dp">
 
+        <!-- Level and streak -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -76,6 +77,7 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
+        <!-- XP progress -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -109,6 +111,7 @@
             android:max="100"
             android:progressDrawable="@drawable/bg_xp_progress" />
 
+        <!-- Greeting -->
         <TextView
             android:id="@+id/tv_greeting"
             android:layout_width="match_parent"
@@ -135,6 +138,7 @@
             app:backgroundTint="@color/auth_brand"
             app:cornerRadius="12dp" />
 
+        <!-- Recent question -->
         <LinearLayout
             android:id="@+id/section_recent"
             android:layout_width="match_parent"
@@ -216,6 +220,7 @@
             </LinearLayout>
         </LinearLayout>
 
+        <!-- Subjects title -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -226,6 +231,7 @@
             android:textSize="11sp"
             android:textStyle="bold" />
 
+        <!-- Math and Science -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -243,19 +249,17 @@
                 android:padding="16dp">
 
                 <TextView
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:background="@drawable/bg_subject_icon"
-                    android:gravity="center"
-                    android:text="@string/home_subject_math_icon"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="∑"
                     android:textColor="@color/auth_brand"
-                    android:textSize="14sp"
+                    android:textSize="24sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="8dp"
                     android:text="@string/subject_math"
                     android:textColor="@color/auth_foreground"
                     android:textSize="14sp"
@@ -265,9 +269,9 @@
                     android:id="@+id/tv_count_math"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="4dp"
                     android:textColor="@color/auth_muted_foreground"
-                    android:textSize="11sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -281,19 +285,16 @@
                 android:padding="16dp">
 
                 <TextView
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:background="@drawable/bg_subject_icon"
-                    android:gravity="center"
-                    android:text="@string/home_subject_science_icon"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="⚛"
                     android:textColor="@color/auth_brand"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:textSize="24sp" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="8dp"
                     android:text="@string/subject_science"
                     android:textColor="@color/auth_foreground"
                     android:textSize="14sp"
@@ -303,12 +304,13 @@
                     android:id="@+id/tv_count_science"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="4dp"
                     android:textColor="@color/auth_muted_foreground"
-                    android:textSize="11sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
 
+        <!-- Code and History -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -326,19 +328,17 @@
                 android:padding="16dp">
 
                 <TextView
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:background="@drawable/bg_subject_icon"
-                    android:gravity="center"
-                    android:text="@string/home_subject_code_icon"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="&lt;/&gt;"
                     android:textColor="@color/auth_brand"
-                    android:textSize="14sp"
+                    android:textSize="22sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="8dp"
                     android:text="@string/subject_code"
                     android:textColor="@color/auth_foreground"
                     android:textSize="14sp"
@@ -348,9 +348,9 @@
                     android:id="@+id/tv_count_code"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="4dp"
                     android:textColor="@color/auth_muted_foreground"
-                    android:textSize="11sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -364,19 +364,16 @@
                 android:padding="16dp">
 
                 <TextView
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:background="@drawable/bg_subject_icon"
-                    android:gravity="center"
-                    android:text="@string/home_subject_history_icon"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="◷"
                     android:textColor="@color/auth_brand"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:textSize="24sp" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="8dp"
                     android:text="@string/subject_history"
                     android:textColor="@color/auth_foreground"
                     android:textSize="14sp"
@@ -386,11 +383,47 @@
                     android:id="@+id/tv_count_history"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="4dp"
                     android:textColor="@color/auth_muted_foreground"
-                    android:textSize="11sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
+
+        <!-- Language -->
+        <LinearLayout
+            android:id="@+id/card_subject_language"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_home_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="文"
+                android:textColor="@color/auth_brand"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/subject_language"
+                android:textColor="@color/auth_foreground"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_count_language"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/auth_muted_foreground"
+                android:textSize="12sp" />
+        </LinearLayout>
+
     </LinearLayout>
 </ScrollView>
-

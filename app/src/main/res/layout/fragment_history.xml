@@ -105,6 +105,19 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/chip_language"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_history_chip"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="6dp"
+                android:text="@string/subject_language"
+                android:textColor="@color/auth_foreground"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
                 android:id="@+id/chip_starred"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

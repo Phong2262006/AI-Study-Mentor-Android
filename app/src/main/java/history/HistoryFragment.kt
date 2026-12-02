@@ -29,6 +29,7 @@ class HistoryFragment : Fragment() {
     private lateinit var chipScience: TextView
     private lateinit var chipCode: TextView
     private lateinit var chipHistory: TextView
+    private lateinit var chipLanguage: TextView
     private lateinit var chipStarred: TextView
     private lateinit var rvHistory: RecyclerView
     private lateinit var tvEmpty: TextView
@@ -57,6 +58,7 @@ class HistoryFragment : Fragment() {
         chipScience = view.findViewById(R.id.chip_science)
         chipCode = view.findViewById(R.id.chip_code)
         chipHistory = view.findViewById(R.id.chip_history)
+        chipLanguage = view.findViewById(R.id.chip_language)
         chipStarred = view.findViewById(R.id.chip_starred)
         rvHistory = view.findViewById(R.id.rv_history)
         tvEmpty = view.findViewById(R.id.tv_empty)
@@ -107,6 +109,12 @@ class HistoryFragment : Fragment() {
         }
         chipHistory.setOnClickListener {
             subjectFilter = "history"
+            starredOnly = false
+            refreshChips()
+            applyFilter()
+        }
+        chipLanguage.setOnClickListener {
+            subjectFilter = "language"
             starredOnly = false
             refreshChips()
             applyFilter()
@@ -184,6 +192,7 @@ class HistoryFragment : Fragment() {
         styleChip(chipScience, subjectFilter == "science" && !starredOnly)
         styleChip(chipCode, subjectFilter == "code" && !starredOnly)
         styleChip(chipHistory, subjectFilter == "history" && !starredOnly)
+        styleChip(chipLanguage, subjectFilter == "language" && !starredOnly)
         styleChip(chipStarred, starredOnly)
     }
 
