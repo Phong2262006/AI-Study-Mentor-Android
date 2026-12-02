@@ -44,11 +44,14 @@
     <string name="answer_mark_reviewed">Mark reviewed (+10 XP)</string>
     <string name="answer_reviewed">Reviewed ✓</string>
     <string name="answer_review_xp_toast">+10 XP for reviewing</string>
-
     <string name="subject_math">Math</string>
     <string name="subject_science">Science</string>
     <string name="subject_code">Code</string>
     <string name="subject_history">History</string>
     <string name="subject_language">Language</string>
     <string name="subject_other">Other</string>
+    <string name="history_time_just_now">Just now</string>
+    <string name="history_time_minutes">%1$dm ago</string>
+    <string name="history_time_hours">%1$dh ago</string>
+    <string name="history_time_days">%1$dd ago</string>
 </resources>

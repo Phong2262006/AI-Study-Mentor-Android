@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -20,8 +21,14 @@ import com.aistudy.aistudy.auth.LoginActivity
 import com.aistudy.aistudy.database.AppDatabase
 import com.aistudy.aistudy.database.QuestionAnswer
 import com.aistudy.aistudy.database.QuestionAnswerDao
+import com.aistudy.aistudy.quiz.QuizActivity
+import com.google.android.material.button.MaterialButton
 
 class HistoryFragment : Fragment() {
+
+    companion object {
+        private const val MIN_PRACTICE_QA = 2
+    }
 
     private lateinit var etSearch: EditText
     private lateinit var chipAll: TextView
@@ -31,11 +38,13 @@ class HistoryFragment : Fragment() {
     private lateinit var chipHistory: TextView
     private lateinit var chipLanguage: TextView
     private lateinit var chipStarred: TextView
+    private lateinit var btnPractice: MaterialButton
     private lateinit var rvHistory: RecyclerView
     private lateinit var tvEmpty: TextView
 
     private lateinit var adapter: HistoryAdapter
     private var qaDao: QuestionAnswerDao? = null
+    private var userId = -1L
 
     private val allItems = mutableListOf<QuestionAnswer>()
     private var subjectFilter = "all"
@@ -60,6 +69,7 @@ class HistoryFragment : Fragment() {
         chipHistory = view.findViewById(R.id.chip_history)
         chipLanguage = view.findViewById(R.id.chip_language)
         chipStarred = view.findViewById(R.id.chip_starred)
+        btnPractice = view.findViewById(R.id.btn_practice)
         rvHistory = view.findViewById(R.id.rv_history)
         tvEmpty = view.findViewById(R.id.tv_empty)
 
@@ -125,6 +135,23 @@ class HistoryFragment : Fragment() {
             refreshChips()
             applyFilter()
         }
+        btnPractice.setOnClickListener {
+            if (subjectFilter == "all" || starredOnly) {
+                return@setOnClickListener
+            }
+            val dao = qaDao
+            if (dao == null || userId == -1L) {
+                return@setOnClickListener
+            }
+            val count = dao.countBySubject(userId, subjectFilter)
+            if (count < MIN_PRACTICE_QA) {
+                Toast.makeText(requireContext(), R.string.quiz_need_more, Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+            val intent = Intent(requireContext(), QuizActivity::class.java)
+            intent.putExtra(QuizActivity.EXTRA_SUBJECT, subjectFilter)
+            startActivity(intent)
+        }
 
         etSearch.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {
@@ -152,7 +179,7 @@ class HistoryFragment : Fragment() {
             return
         }
 
-        val userId = requireContext()
+        userId = requireContext()
             .getSharedPreferences(LoginActivity.PREFS_AUTH, Context.MODE_PRIVATE)
             .getLong(LoginActivity.KEY_USER_ID, -1L)
         if (userId == -1L) {
@@ -184,6 +211,17 @@ class HistoryFragment : Fragment() {
         val empty = filtered.isEmpty()
         tvEmpty.visibility = if (empty) View.VISIBLE else View.GONE
         rvHistory.visibility = if (empty) View.GONE else View.VISIBLE
+        refreshPracticeButton()
+    }
+
+    private fun refreshPracticeButton() {
+        val show = !starredOnly && subjectFilter != "all"
+        if (!show) {
+            btnPractice.visibility = View.GONE
+            return
+        }
+        btnPractice.visibility = View.VISIBLE
+        btnPractice.text = getString(R.string.quiz_practice_on, subjectLabel(subjectFilter))
     }
 
     private fun refreshChips() {
@@ -219,13 +257,18 @@ class HistoryFragment : Fragment() {
 
     private fun relativeTime(createdAt: Long): String {
         val diff = System.currentTimeMillis() - createdAt
-        val hours = diff / 3_600_000L
-        if (hours < 1) {
-            return getString(R.string.history_just_now)
+        val min = 60L * 1000L
+        val hour = 60L * min
+        val day = 24L * hour
+        if (diff < min) {
+            return getString(R.string.history_time_just_now)
         }
-        if (hours < 24) {
-            return getString(R.string.history_hours_ago, hours.toInt())
+        if (diff < hour) {
+            return getString(R.string.history_time_minutes, (diff / min).toInt())
         }
-        return getString(R.string.history_days_ago, (hours / 24).toInt())
+        if (diff < day) {
+            return getString(R.string.history_time_hours, (diff / hour).toInt())
+        }
+        return getString(R.string.history_time_days, (diff / day).toInt())
     }
 }

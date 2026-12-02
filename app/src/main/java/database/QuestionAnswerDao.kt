@@ -26,12 +26,15 @@ interface QuestionAnswerDao {
     @Query("UPDATE question_answers SET starred = NOT starred WHERE id = :id")
     fun toggleStar(id: Long)
 
-    @Query("SELECT COUNT(*) FROM question_answers WHERE userId = :userId AND subject = :subject")
-    fun countBySubject(userId: Long, subject: String): Int
-
     @Query("UPDATE question_answers SET extrasJson = :extrasJson WHERE id = :id")
     fun updateExtras(id: Long, extrasJson: String?)
 
     @Query("UPDATE question_answers SET reviewedAt = :reviewedAt WHERE id = :id")
     fun updateReviewedAt(id: Long, reviewedAt: Long)
+
+    @Query("SELECT COUNT(*) FROM question_answers WHERE userId = :userId AND subject = :subject")
+    fun countBySubject(userId: Long, subject: String): Int
+
+    @Query("SELECT * FROM question_answers WHERE userId = :userId AND subject = :subject ORDER BY createdAt DESC LIMIT :limit")
+    fun getRecentByUserIdAndSubject(userId: Long, subject: String, limit: Int): List<QuestionAnswer>
 }

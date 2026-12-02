@@ -1,9 +1,11 @@
 
 package com.aistudy.aistudy.answer
 
+import android.content.Intent
 import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import android.os.Bundle
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.widget.ImageButton
@@ -24,6 +26,7 @@ import com.aistudy.aistudy.database.AppDatabase
 import com.aistudy.aistudy.database.ProfileDao
 import com.aistudy.aistudy.database.QuestionAnswer
 import com.aistudy.aistudy.database.QuestionAnswerDao
+import com.aistudy.aistudy.quiz.QuizActivity
 import com.google.android.material.button.MaterialButton
 import org.json.JSONArray
 import org.json.JSONObject
@@ -61,16 +64,15 @@ class AnswerActivity : AppCompatActivity() {
 
     private var qaDao: QuestionAnswerDao? = null
     private lateinit var profileDao: ProfileDao
-
     private var qa: QuestionAnswer? = null
     private var executor: ExecutorService? = null
 
+    private lateinit var tvDifficulty: TextView
     private lateinit var btnSimplify: TextView
     private lateinit var btnAlternative: TextView
     private lateinit var btnConcepts: TextView
     private lateinit var btnMistakes: TextView
     private lateinit var btnFollowups: TextView
-
     private lateinit var tvExtras: TextView
     private lateinit var progressExtras: ProgressBar
     private lateinit var btnMarkReviewed: MaterialButton
@@ -117,10 +119,11 @@ class AnswerActivity : AppCompatActivity() {
 
         val db = AppDatabase.getInstance(this)
 
-        qaDao = db.questionAnswerDao()
+        val dao = db.questionAnswerDao()
+        qaDao = dao
         profileDao = db.profileDao()
 
-        val item = qaDao?.getById(qaId)
+        val item = dao.getById(qaId)
 
         if (item == null) {
             Toast.makeText(
@@ -136,33 +139,14 @@ class AnswerActivity : AppCompatActivity() {
         qa = item
         executor = Executors.newSingleThreadExecutor()
 
-        initializeViews()
-        setupListeners()
-
-        refreshReviewButton()
-        maybeAutoReview()
-    }
-
-    // --------------------------------------------------
-    // INITIALIZATION
-    // --------------------------------------------------
-
-    private fun initializeViews() {
-
+        // Ánh xạ View
         val btnBack = findViewById<ImageButton>(R.id.btn_back)
-
         val tvSubject = findViewById<TextView>(R.id.tv_subject)
         val tvQuestion = findViewById<TextView>(R.id.tv_question)
-        val tvDifficulty = findViewById<TextView>(R.id.tv_difficulty)
+        val layoutSteps = findViewById<LinearLayout>(R.id.layout_steps)
         val tvFinalAnswer = findViewById<TextView>(R.id.tv_final_answer)
 
-        val layoutSteps = findViewById<LinearLayout>(R.id.layout_steps)
-
-        val layoutAnswerImage =
-            findViewById<LinearLayout>(R.id.layout_answer_image)
-
-        val imgAnswer =
-            findViewById<ImageView>(R.id.img_answer)
+        tvDifficulty = findViewById(R.id.tv_difficulty)
 
         btnSimplify = findViewById(R.id.btn_simplify)
         btnAlternative = findViewById(R.id.btn_alternative)
@@ -175,21 +159,50 @@ class AnswerActivity : AppCompatActivity() {
 
         btnMarkReviewed = findViewById(R.id.btn_mark_reviewed)
 
-        tvExtras.visibility = View.GONE
-        progressExtras.visibility = View.GONE
+        val btnPractice = findViewById<MaterialButton>(
+            R.id.btn_practice
+        )
 
+        // Nút quay lại
         btnBack.setOnClickListener {
             finish()
         }
 
-        val item = qa ?: return
-
+        // Hiển thị thông tin câu hỏi
         tvSubject.text = subjectLabel(item.subject)
         tvQuestion.text = item.question
-        tvDifficulty.text = difficultyLabel(item.difficulty)
         tvFinalAnswer.text = item.finalAnswer
+        tvDifficulty.text = difficultyLabel(item.difficulty)
 
-        // Display question image.
+        // Mở QuizActivity theo môn học của câu hỏi hiện tại
+        btnPractice.text = getString(
+            R.string.quiz_practice_on,
+            subjectLabel(item.subject)
+        )
+
+        btnPractice.setOnClickListener {
+            val quizIntent = Intent(
+                this,
+                QuizActivity::class.java
+            ).apply {
+                putExtra(
+                    QuizActivity.EXTRA_SUBJECT,
+                    item.subject
+                )
+            }
+
+            startActivity(quizIntent)
+        }
+
+        // Hiển thị hình ảnh câu hỏi nếu có
+        val layoutAnswerImage = findViewById<LinearLayout>(
+            R.id.layout_answer_image
+        )
+
+        val imgAnswer = findViewById<ImageView>(
+            R.id.img_answer
+        )
+
         val imagePath = item.imagePath
 
         if (!imagePath.isNullOrEmpty()) {
@@ -207,16 +220,32 @@ class AnswerActivity : AppCompatActivity() {
             }
         }
 
-        // Display solution steps.
-        displaySteps(layoutSteps, item.steps.orEmpty())
-    }
+        // Hiển thị các bước giải
+        try {
+            val steps = JSONArray(item.steps)
 
-    // --------------------------------------------------
-    // EVENT LISTENERS
-    // --------------------------------------------------
+            for (i in 0 until steps.length()) {
+                val step = steps.getJSONObject(i)
 
-    private fun setupListeners() {
+                addStepView(
+                    layoutSteps,
+                    i + 1,
+                    step
+                )
+            }
 
+        } catch (e: Exception) {
+            val error = TextView(this)
+
+            error.text = item.steps
+            error.setTextColor(
+                getColor(R.color.auth_foreground)
+            )
+
+            layoutSteps.addView(error)
+        }
+
+        // Các chức năng hỗ trợ học tập
         btnSimplify.setOnClickListener {
             onExtraAction(KEY_SIMPLIFY)
         }
@@ -237,217 +266,19 @@ class AnswerActivity : AppCompatActivity() {
             onExtraAction(KEY_FOLLOWUPS)
         }
 
+        // Đánh dấu đã ôn tập
         btnMarkReviewed.setOnClickListener {
             markReviewed()
         }
+
+        refreshReviewButton()
+        maybeAutoReview()
     }
 
-    // --------------------------------------------------
-    // SOLUTION STEPS
-    // --------------------------------------------------
-
-    private fun displaySteps(
-        layoutSteps: LinearLayout,
-        stepsJson: String
-    ) {
-
-        layoutSteps.removeAllViews()
-
-        try {
-            val steps = JSONArray(stepsJson)
-
-            for (i in 0 until steps.length()) {
-
-                val step = steps.optJSONObject(i) ?: continue
-
-                addStepView(
-                    layoutSteps,
-                    i + 1,
-                    step
-                )
-            }
-
-        } catch (_: Exception) {
-
-            val error = TextView(this)
-
-            error.text = stepsJson
-            error.setTextColor(
-                ContextCompat.getColor(
-                    this,
-                    R.color.auth_foreground
-                )
-            )
-
-            layoutSteps.addView(error)
-        }
-    }
-
-    private fun addStepView(
-        parent: LinearLayout,
-        number: Int,
-        step: JSONObject
-    ) {
-
-        val density = resources.displayMetrics.density
-
-        fun dp(value: Int): Int {
-            return (value * density).toInt()
-        }
-
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.TOP
-        }
-
-        // Step number.
-        val stepNumber = TextView(this).apply {
-            text = number.toString()
-            gravity = Gravity.CENTER
-
-            setTextColor(
-                ContextCompat.getColor(
-                    this@AnswerActivity,
-                    R.color.auth_primary_foreground
-                )
-            )
-
-            setBackgroundColor(
-                ContextCompat.getColor(
-                    this@AnswerActivity,
-                    R.color.auth_brand
-                )
-            )
-        }
-
-        val numberParams = LinearLayout.LayoutParams(
-            dp(24),
-            dp(24)
-        )
-
-        numberParams.setMargins(
-            0,
-            0,
-            dp(12),
-            0
-        )
-
-        stepNumber.layoutParams = numberParams
-
-        // Step content.
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-
-        val contentParams = LinearLayout.LayoutParams(
-            0,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-            1f
-        )
-
-        contentParams.bottomMargin = dp(16)
-        content.layoutParams = contentParams
-
-        // Step title.
-        val title = step.optString("title", "")
-
-        if (title.isNotBlank()) {
-
-            val tvTitle = TextView(this).apply {
-                text = title
-
-                setTextColor(
-                    ContextCompat.getColor(
-                        this@AnswerActivity,
-                        R.color.auth_foreground
-                    )
-                )
-
-                textSize = 14f
-                setTypeface(null, Typeface.BOLD)
-            }
-
-            content.addView(tvTitle)
-        }
-
-        // Step body.
-        val body = step.optString("body", "")
-
-        if (body.isNotBlank()) {
-
-            val tvBody = TextView(this).apply {
-                text = body
-
-                setTextColor(
-                    ContextCompat.getColor(
-                        this@AnswerActivity,
-                        R.color.auth_foreground
-                    )
-                )
-
-                textSize = 14f
-            }
-
-            content.addView(tvBody)
-        }
-
-        // Mathematical expression or code.
-        val expr = step.optString("expr", "")
-
-        if (expr.isNotBlank()) {
-
-            val tvExpr = TextView(this).apply {
-                text = expr
-
-                setTextColor(
-                    ContextCompat.getColor(
-                        this@AnswerActivity,
-                        R.color.auth_foreground
-                    )
-                )
-
-                textSize = 14f
-                typeface = Typeface.MONOSPACE
-
-                setPadding(
-                    dp(12),
-                    dp(8),
-                    dp(12),
-                    dp(8)
-                )
-
-                setBackgroundColor(
-                    ContextCompat.getColor(
-                        this@AnswerActivity,
-                        R.color.auth_surface
-                    )
-                )
-            }
-
-            val exprParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-
-            exprParams.topMargin = dp(8)
-            tvExpr.layoutParams = exprParams
-
-            content.addView(tvExpr)
-        }
-
-        row.addView(stepNumber)
-        row.addView(content)
-
-        parent.addView(row)
-    }
-
-    // --------------------------------------------------
-    // REVIEW AND XP
-    // --------------------------------------------------
-
+    // Tự động ghi nhận ôn tập khi mở đáp án
     private fun maybeAutoReview() {
-
         val item = qa ?: return
+
         val now = System.currentTimeMillis()
 
         if (
@@ -460,12 +291,12 @@ class AnswerActivity : AppCompatActivity() {
         markReviewed()
     }
 
+    // Đánh dấu câu hỏi đã được ôn tập
     private fun markReviewed() {
-
         val item = qa ?: return
+
         val now = System.currentTimeMillis()
 
-        // Prevent multiple rewards on the same day.
         if (
             item.reviewedAt != 0L &&
             isSameDay(item.reviewedAt, now)
@@ -484,7 +315,6 @@ class AnswerActivity : AppCompatActivity() {
         val profile = profileDao.getByUserId(item.userId)
 
         if (profile != null) {
-
             profile.xp += XP_REVIEW
 
             profileDao.update(profile)
@@ -499,9 +329,10 @@ class AnswerActivity : AppCompatActivity() {
         refreshReviewButton()
     }
 
+    // Cập nhật trạng thái nút ôn tập
     private fun refreshReviewButton() {
-
         val item = qa ?: return
+
         val now = System.currentTimeMillis()
 
         val doneToday =
@@ -519,37 +350,30 @@ class AnswerActivity : AppCompatActivity() {
         )
     }
 
-    // --------------------------------------------------
-    // AI EXTRA ACTIONS
-    // --------------------------------------------------
-
+    // Xử lý các chức năng hỗ trợ học tập
     private fun onExtraAction(key: String) {
-
-        if (extrasLoading) {
-            return
-        }
+        if (extrasLoading) return
 
         activeExtraKey = key
         styleExtraButtons()
 
-        // Try to load saved AI content first.
         val cached = readExtraField(key)
 
-        if (!cached.isNullOrBlank()) {
+        if (!cached.isNullOrEmpty()) {
             tvExtras.text = cached
-            tvExtras.visibility = View.VISIBLE
             return
         }
 
         loadExtras(key)
     }
 
+    // Gọi Gemini để tạo nội dung hỗ trợ học tập
     private fun loadExtras(focusKey: String) {
 
-        val apiKey = BuildConfig.GEMINI_API_KEY
-
-        if (apiKey.isBlank()) {
-
+        if (
+            TextUtils.isEmpty(BuildConfig.GEMINI_API_KEY) ||
+            BuildConfig.GEMINI_API_KEY == "YOUR_KEY_HERE"
+        ) {
             Toast.makeText(
                 this,
                 R.string.ask_no_api_key,
@@ -560,30 +384,25 @@ class AnswerActivity : AppCompatActivity() {
         }
 
         val item = qa ?: return
-        val backgroundExecutor = executor ?: return
 
         extrasLoading = true
 
         progressExtras.visibility = View.VISIBLE
-        tvExtras.visibility = View.VISIBLE
-
-        tvExtras.setText(
-            R.string.answer_extras_loading
-        )
+        tvExtras.setText(R.string.answer_extras_loading)
 
         val prompt = buildExtrasPrompt(item)
 
-        backgroundExecutor.execute {
+        executor?.execute {
 
             try {
-
                 val raw = GeminiClient.ask(
-                    apiKey,
+                    BuildConfig.GEMINI_API_KEY,
                     prompt
                 )
 
                 val jsonText = extractJson(raw)
                 val extras = JSONObject(jsonText)
+
                 val payload = extras.toString()
 
                 item.extrasJson = payload
@@ -595,11 +414,8 @@ class AnswerActivity : AppCompatActivity() {
 
                 runOnUiThread {
 
-                    if (isFinishing || isDestroyed) {
-                        return@runOnUiThread
-                    }
-
                     extrasLoading = false
+
                     progressExtras.visibility = View.GONE
 
                     val result = formatExtra(
@@ -607,26 +423,21 @@ class AnswerActivity : AppCompatActivity() {
                         focusKey
                     )
 
-                    if (result.isNullOrBlank()) {
-
+                    if (result.isNullOrEmpty()) {
                         tvExtras.setText(
                             R.string.answer_extras_error
                         )
-
                     } else {
                         tvExtras.text = result
                     }
                 }
 
-            } catch (_: Exception) {
+            } catch (e: Exception) {
 
                 runOnUiThread {
 
-                    if (isFinishing || isDestroyed) {
-                        return@runOnUiThread
-                    }
-
                     extrasLoading = false
+
                     progressExtras.visibility = View.GONE
 
                     tvExtras.setText(
@@ -643,32 +454,26 @@ class AnswerActivity : AppCompatActivity() {
         }
     }
 
-    // --------------------------------------------------
-    // READ CACHED AI CONTENT
-    // --------------------------------------------------
-
+    // Đọc nội dung đã lưu trong database
     private fun readExtraField(key: String): String? {
 
         val extrasJson = qa?.extrasJson
 
-        if (extrasJson.isNullOrBlank()) {
+        if (extrasJson.isNullOrEmpty()) {
             return null
         }
 
         return try {
-
-            val extras = JSONObject(extrasJson)
-
             formatExtra(
-                extras,
+                JSONObject(extrasJson),
                 key
             )
-
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             null
         }
     }
 
+    // Chuyển dữ liệu JSON thành văn bản
     private fun formatExtra(
         extras: JSONObject,
         key: String
@@ -680,7 +485,7 @@ class AnswerActivity : AppCompatActivity() {
 
             if (
                 value == null ||
-                value == JSONObject.NULL
+                JSONObject.NULL == value
             ) {
                 return null
             }
@@ -696,7 +501,7 @@ class AnswerActivity : AppCompatActivity() {
                     }
 
                     result.append("• ")
-                        .append(value.optString(i))
+                        .append(value.getString(i))
                 }
 
                 return result.toString()
@@ -704,98 +509,73 @@ class AnswerActivity : AppCompatActivity() {
 
             value.toString()
 
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             null
         }
     }
 
-    // --------------------------------------------------
-    // GEMINI PROMPT
-    // --------------------------------------------------
-
+    // Tạo prompt gửi Gemini
     private fun buildExtrasPrompt(
         item: QuestionAnswer
     ): String {
 
         return """
-            You are an AI Study Mentor.
+            You are AI Study Mentor.
 
-            Analyze the solved question below and provide additional
-            learning support.
-
-            Return ONLY valid JSON.
-            Do not include Markdown or code fences.
-
-            Use exactly this JSON structure:
+            Given this solved question, return ONLY valid JSON.
+            Do not include Markdown or additional explanations.
 
             {
-              "simplify": "A simpler explanation in English",
-              "alternative": "Another way to solve the question in English",
-              "concepts": [
-                "Key concept 1",
-                "Key concept 2"
-              ],
-              "mistakes": [
-                "Common mistake 1",
-                "Common mistake 2"
-              ],
-              "followUps": [
-                "Follow-up question 1",
-                "Follow-up question 2"
-              ]
+                "simplify": "simpler explanation in English",
+                "alternative": "another way to solve in English",
+                "concepts": [
+                    "key concept 1",
+                    "key concept 2"
+                ],
+                "mistakes": [
+                    "common mistake 1",
+                    "common mistake 2"
+                ],
+                "followUps": [
+                    "follow-up question 1",
+                    "follow-up question 2"
+                ]
             }
-
-            Requirements:
-            - All values must be relevant to the original question.
-            - Do not change the original final answer.
-            - Keep explanations clear and educational.
-            - Return all five fields.
-            - Use strings for simplify and alternative.
-            - Use arrays of strings for concepts, mistakes and followUps.
 
             Subject: ${item.subject}
             Difficulty: ${item.difficulty ?: "medium"}
-
-            Question:
-            ${item.question}
-
-            Final answer:
-            ${item.finalAnswer}
-
-            Steps JSON:
-            ${item.steps}
+            Question: ${item.question}
+            Final answer: ${item.finalAnswer}
+            Steps JSON: ${item.steps}
         """.trimIndent()
     }
 
-    // --------------------------------------------------
-    // AI ACTION BUTTON STYLES
-    // --------------------------------------------------
-
+    // Cập nhật giao diện các nút chức năng
     private fun styleExtraButtons() {
 
         styleAction(
             btnSimplify,
-            activeExtraKey == KEY_SIMPLIFY
+            KEY_SIMPLIFY == activeExtraKey
         )
 
         styleAction(
             btnAlternative,
-            activeExtraKey == KEY_ALTERNATIVE
+            KEY_ALTERNATIVE == activeExtraKey
         )
 
         styleAction(
             btnConcepts,
-            activeExtraKey == KEY_CONCEPTS
+            KEY_CONCEPTS == activeExtraKey
         )
 
         styleAction(
             btnMistakes,
-            activeExtraKey == KEY_MISTAKES
+            KEY_MISTAKES == activeExtraKey
         )
 
         styleAction(
             btnFollowups,
-            activeExtraKey == KEY_FOLLOWUPS
+            KEY_FOLLOWUPS == activeExtraKey
         )
     }
 
@@ -832,46 +612,197 @@ class AnswerActivity : AppCompatActivity() {
         }
     }
 
-    // --------------------------------------------------
-    // SUBJECT AND DIFFICULTY LABELS
-    // --------------------------------------------------
+    // Tạo giao diện cho từng bước giải
+    private fun addStepView(
+        parent: LinearLayout,
+        number: Int,
+        step: JSONObject
+    ) {
 
+        val density = resources.displayMetrics.density
+
+        // Số thứ tự bước
+        val stepNumber = TextView(this)
+
+        stepNumber.text = number.toString()
+        stepNumber.gravity = Gravity.CENTER
+
+        stepNumber.setTextColor(
+            getColor(R.color.auth_primary_foreground)
+        )
+
+        stepNumber.setBackgroundColor(
+            getColor(R.color.auth_brand)
+        )
+
+        val size = (24 * density).toInt()
+
+        val numberParams = LinearLayout.LayoutParams(
+            size,
+            size
+        )
+
+        numberParams.setMargins(
+            0,
+            0,
+            (12 * density).toInt(),
+            0
+        )
+
+        stepNumber.layoutParams = numberParams
+
+        // Nội dung bước giải
+        val content = LinearLayout(this)
+
+        content.orientation = LinearLayout.VERTICAL
+
+        val contentParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+
+        contentParams.bottomMargin =
+            (16 * density).toInt()
+
+        content.layoutParams = contentParams
+
+        // Tiêu đề bước
+        val title = step.optString("title", "")
+
+        if (title.isNotEmpty()) {
+
+            val tvTitle = TextView(this)
+
+            tvTitle.text = title
+
+            tvTitle.setTextColor(
+                getColor(R.color.auth_foreground)
+            )
+
+            tvTitle.textSize = 14f
+
+            tvTitle.setTypeface(
+                null,
+                Typeface.BOLD
+            )
+
+            content.addView(tvTitle)
+        }
+
+        // Nội dung giải thích
+        val body = step.optString("body", "")
+
+        val tvBody = TextView(this)
+
+        tvBody.text = body
+
+        tvBody.setTextColor(
+            getColor(R.color.auth_foreground)
+        )
+
+        tvBody.textSize = 14f
+
+        content.addView(tvBody)
+
+        // Biểu thức toán học hoặc code
+        val expr = step.optString("expr", "")
+
+        if (expr.isNotEmpty()) {
+
+            val tvExpr = TextView(this)
+
+            tvExpr.text = expr
+
+            tvExpr.setTextColor(
+                getColor(R.color.auth_foreground)
+            )
+
+            tvExpr.textSize = 14f
+
+            tvExpr.setTypeface(
+                Typeface.MONOSPACE,
+                Typeface.NORMAL
+            )
+
+            tvExpr.setPadding(
+                12,
+                8,
+                12,
+                8
+            )
+
+            tvExpr.setBackgroundColor(
+                getColor(R.color.auth_surface)
+            )
+
+            val exprParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+
+            exprParams.topMargin =
+                (8 * density).toInt()
+
+            tvExpr.layoutParams = exprParams
+
+            content.addView(tvExpr)
+        }
+
+        // Ghép số thứ tự và nội dung
+        val row = LinearLayout(this)
+
+        row.orientation = LinearLayout.HORIZONTAL
+
+        row.addView(stepNumber)
+        row.addView(content)
+
+        parent.addView(row)
+    }
+
+    // Chuyển mã môn học thành tên hiển thị
     private fun subjectLabel(subject: String?): String {
 
         return when (subject) {
-            "math" -> getString(R.string.subject_math)
-            "science" -> getString(R.string.subject_science)
-            "code" -> getString(R.string.subject_code)
-            "history" -> getString(R.string.subject_history)
-            "language" -> getString(R.string.subject_language)
-            else -> getString(R.string.subject_other)
+
+            "math" ->
+                getString(R.string.subject_math)
+
+            "science" ->
+                getString(R.string.subject_science)
+
+            "code" ->
+                getString(R.string.subject_code)
+
+            "history" ->
+                getString(R.string.subject_history)
+
+            "language" ->
+                getString(R.string.subject_language)
+
+            else ->
+                getString(R.string.subject_other)
         }
     }
 
+    // Chuyển độ khó thành nội dung hiển thị
     private fun difficultyLabel(
         difficulty: String?
     ): String {
 
         return when (difficulty) {
 
-            "easy" -> getString(
-                R.string.answer_difficulty_easy
-            )
+            "easy" ->
+                getString(R.string.answer_difficulty_easy)
 
-            "hard" -> getString(
-                R.string.answer_difficulty_hard
-            )
+            "hard" ->
+                getString(R.string.answer_difficulty_hard)
 
-            else -> getString(
-                R.string.answer_difficulty_medium
-            )
+            else ->
+                getString(R.string.answer_difficulty_medium)
         }
     }
 
-    // --------------------------------------------------
-    // JSON EXTRACTION
-    // --------------------------------------------------
-
+    // Tách JSON khỏi nội dung Gemini trả về
     private fun extractJson(raw: String): String {
 
         val text = raw.trim()
@@ -880,27 +811,17 @@ class AnswerActivity : AppCompatActivity() {
         val end = text.lastIndexOf('}')
 
         if (start >= 0 && end > start) {
-
             return text.substring(
                 start,
                 end + 1
             )
         }
 
-        throw IllegalArgumentException(
-            "Gemini response does not contain valid JSON."
-        )
+        return text
     }
 
-    // --------------------------------------------------
-    // ACTIVITY LIFECYCLE
-    // --------------------------------------------------
-
     override fun onDestroy() {
-
-        executor?.shutdownNow()
-        executor = null
-
+        executor?.shutdown()
         super.onDestroy()
     }
 }

@@ -44,7 +44,6 @@
             android:textColor="@color/auth_brand"
             android:textSize="11sp"
             android:textStyle="bold" />
-
     </LinearLayout>
 
     <View
@@ -68,7 +67,7 @@
             android:paddingTop="20dp"
             android:paddingBottom="24dp">
 
-            <!-- Question label -->
+            <!-- Question -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -78,7 +77,6 @@
                 android:textSize="10sp"
                 android:textStyle="bold" />
 
-            <!-- Question -->
             <TextView
                 android:id="@+id/tv_question"
                 android:layout_width="match_parent"
@@ -89,7 +87,7 @@
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
-            <!-- Attached image -->
+            <!-- Question image -->
             <LinearLayout
                 android:id="@+id/layout_answer_image"
                 android:layout_width="match_parent"
@@ -115,10 +113,9 @@
                     android:adjustViewBounds="true"
                     android:contentDescription="@string/answer_image_label"
                     android:scaleType="centerCrop" />
-
             </LinearLayout>
 
-            <!-- Steps label -->
+            <!-- Solution steps -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -129,7 +126,6 @@
                 android:textSize="10sp"
                 android:textStyle="bold" />
 
-            <!-- Dynamic steps -->
             <LinearLayout
                 android:id="@+id/layout_steps"
                 android:layout_width="match_parent"
@@ -165,10 +161,9 @@
                     android:textColor="@color/auth_foreground"
                     android:textSize="14sp"
                     android:textStyle="bold" />
-
             </LinearLayout>
 
-            <!-- Additional AI actions -->
+            <!-- AI action buttons -->
             <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -244,42 +239,49 @@
                         android:textStyle="bold" />
 
                 </LinearLayout>
-
             </HorizontalScrollView>
 
-            <!-- AI loading progress -->
+            <!-- AI extra content -->
             <ProgressBar
                 android:id="@+id/progress_extras"
-                style="?android:attr/progressBarStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"
                 android:layout_marginTop="16dp"
                 android:visibility="gone" />
 
-            <!-- AI additional content -->
             <TextView
                 android:id="@+id/tv_extras"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:padding="12dp"
+                android:background="@color/auth_card"
+                android:padding="16dp"
                 android:textColor="@color/auth_foreground"
                 android:textSize="14sp"
                 android:visibility="gone" />
 
-            <!-- Mark as reviewed -->
+            <!-- Practice quiz button -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_practice"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="@string/quiz_practice"
+                app:backgroundTint="@color/auth_brand"
+                app:cornerRadius="12dp" />
+
+            <!-- Mark reviewed button -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_mark_reviewed"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="12dp"
                 android:text="@string/answer_mark_reviewed"
                 app:backgroundTint="@color/auth_brand"
                 app:cornerRadius="12dp" />
 
         </LinearLayout>
-
     </ScrollView>
 
 </LinearLayout>
