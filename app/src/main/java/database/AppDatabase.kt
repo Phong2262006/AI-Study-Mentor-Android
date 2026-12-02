@@ -1,3 +1,4 @@
+
 package com.aistudy.aistudy.database
 
 import android.content.Context
@@ -13,7 +14,7 @@ import androidx.room.RoomDatabase
         QuizSession::class,
         QuizItem::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

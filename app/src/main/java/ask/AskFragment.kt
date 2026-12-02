@@ -1,3 +1,4 @@
+
 package com.aistudy.aistudy.ask
 
 import android.Manifest
@@ -691,7 +692,7 @@ class AskFragment : Fragment() {
                     )
                 }
 
-                val answer = QuestionAnswer().apply {
+                val qa = QuestionAnswer().apply {
 
                     this.userId = userId
                     this.subject = subject
@@ -704,9 +705,10 @@ class AskFragment : Fragment() {
                     this.extrasJson = null
                     this.reviewedAt = 0
                     this.imagePath = savedImagePath
+                    this.reviewedSeconds = 0
                 }
 
-                val qaId = qaDao.insert(answer)
+                val qaId = qaDao.insert(qa)
 
                 if (profile != null) {
 
